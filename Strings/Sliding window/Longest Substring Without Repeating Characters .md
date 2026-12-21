@@ -1,157 +1,213 @@
-# 3. Longest Substring Without Repeating Characters
+# Longest Substring Without Repeating Characters
 
-## Solution Approach 1: Brute Force (HashSet)
+## Problem Statement
+
+Given a string `s`, find the length of the longest substring without repeating characters.
+
+A substring is a contiguous sequence of characters within a string.
+
+The substring must contain only unique characters.
+
+**Example 1:**
+- Input: `s = "abcabcbb"`
+- Output: `3`
+- Explanation: The longest substring is `"abc"`.
+
+**Example 2:**
+- Input: `s = "bbbbb"`
+- Output: `1`
+- Explanation: The longest substring is `"b"`.
+
+**Example 3:**
+- Input: `s = "pwwkew"`
+- Output: `3`
+- Explanation: The longest substring is `"wke"`.
+
+---
+
+## 1. Brute Force Approach
+
+### Intuition
+
+We can generate every possible substring and check whether it contains duplicate characters.
+
+If a substring contains only unique characters, calculate its length and update the maximum length.
+
+After checking all substrings, return the maximum length.
 
 ### Algorithm
 
-1. Iterate over each starting index `i`.
-2. For every `i`, create a new `HashSet` to track unique characters.
-3. Extend substring using index `j`:
-   - If character already exists → break.
-   - Else → add to set.
-4. Update maximum length:
-   - `maxlen = max(maxlen, j - i + 1)`
-5. Return `maxlen`.
+1. Initialize `maxLength = 0`.
+2. Use two nested loops to generate all possible substrings.
+3. For each substring, use a HashSet to check for duplicate characters.
+4. If a duplicate is found, stop checking that substring.
+5. If all characters are unique, update `maxLength`.
+6. Return the maximum length.
 
-### Code
-
-    import java.util.HashSet;
+### Code (Java)
 
     class Solution {
         public int lengthOfLongestSubstring(String s) {
 
+            int maxLength = 0;
             int n = s.length();
-            int maxlen = 0;
 
             for (int i = 0; i < n; i++) {
 
-                HashSet<Character> set = new HashSet<>();
+                Set<Character> set = new HashSet<>();
 
                 for (int j = i; j < n; j++) {
 
-                    if (set.contains(s.charAt(j))) {
+                    char ch = s.charAt(j);
+
+                    if (set.contains(ch)) {
                         break;
                     }
 
-                    set.add(s.charAt(j));
-                    maxlen = Math.max(maxlen, j - i + 1);
+                    set.add(ch);
+
+                    maxLength = Math.max(maxLength, j - i + 1);
                 }
             }
 
-            return maxlen;
+            return maxLength;
         }
     }
 
-### Complexity
+### Complexity Analysis
 
-- **Time:** `O(n^2)`
-- **Space:** `O(n)`
+- **Time Complexity:** O(n²)
+  - Two nested loops can visit O(n²) substrings.
+  - HashSet insertion and lookup take O(1) on average.
+- **Space Complexity:** O(min(n, k))
+  - HashSet stores unique characters.
+  - `k` is the size of the character set.
 
 ---
 
-## Solution Approach 2: Sliding Window (HashMap Frequency)
+## 2. Optimal Approach (Sliding Window + HashSet)
+
+### Intuition
+
+Instead of checking every substring separately, we can use a sliding window.
+
+Maintain a window containing only unique characters.
+
+Use two pointers:
+
+- `left` represents the starting position.
+- `right` represents the ending position.
+
+A HashSet keeps track of characters currently inside the window.
+
+As we move `right`:
+
+1. If the character is not present, add it to the HashSet.
+2. If the character is already present, remove characters from the left until the duplicate is removed.
+3. Calculate the current window length.
+4. Update the maximum length.
+
+The window always contains unique characters.
 
 ### Algorithm
 
-1. Use two pointers:
-   - `left = 0`
-   - `right = 0`
-2. Maintain a `HashMap<Character, Integer>` for frequency.
-3. Traverse with `right`:
-   - Add character to map
-4. If frequency > 1:
-   - Remove characters from left
-   - Move `left++`
-5. Update max length.
-6. Return result.
+1. Initialize `left = 0` and `maxLength = 0`.
+2. Create an empty HashSet.
+3. Traverse the string using `right`.
+4. If the current character already exists in the HashSet:
+   - Remove `s.charAt(left)` from the set.
+   - Increment `left`.
+   - Repeat until the duplicate is removed.
+5. Add the current character to the set.
+6. Calculate the window length using `right - left + 1`.
+7. Update `maxLength`.
+8. Return the maximum length.
 
-### Code
-
-    import java.util.HashMap;
+### Code (Java)
 
     class Solution {
         public int lengthOfLongestSubstring(String s) {
 
-            int n = s.length();
-            int maxlen = 0;
-
-            HashMap<Character, Integer> map = new HashMap<>();
+            Set<Character> set = new HashSet<>();
 
             int left = 0;
+            int maxLength = 0;
 
-            for (int right = 0; right < n; right++) {
+            for (int right = 0; right < s.length(); right++) {
 
                 char ch = s.charAt(right);
-                map.put(ch, map.getOrDefault(ch, 0) + 1);
 
-                while (map.get(ch) > 1) {
-
-                    char leftchar = s.charAt(left);
-                    map.put(leftchar, map.get(leftchar) - 1);
+                while (set.contains(ch)) {
+                    set.remove(s.charAt(left));
                     left++;
                 }
 
-                maxlen = Math.max(maxlen, right - left + 1);
+                set.add(ch);
+
+                maxLength = Math.max(maxLength, right - left + 1);
             }
 
-            return maxlen;
+            return maxLength;
         }
     }
 
-### Complexity
+### Complexity Analysis
 
-- **Time:** `O(n*26)`
-- **Space:** `O(n)`
+- **Time Complexity:** O(n)
+  - The right pointer traverses the string once.
+  - The left pointer also moves forward at most n times.
+  - HashSet insertion, removal and lookup take O(1) on average.
+- **Space Complexity:** O(min(n, k))
+  - HashSet stores unique characters in the current window.
+  - `k` is the size of the character set.
+
+---
+
+## Comparison
+
+| Approach | Time Complexity | Space Complexity |
+|---|---|---|
+| Brute Force | O(n²) | O(min(n, k)) |
+| Sliding Window + HashSet | O(n) | O(min(n, k)) |
+
+**Optimal Approach:** Sliding Window + HashSet.
 
 ---
 
-## Solution Approach 3: Optimal (Sliding Window + Last Seen Index)
+## Important Interview Concepts
 
-### Algorithm
+### 1. How to recognize this pattern?
 
-1. Use a `HashMap` to store last index of each character.
-2. Maintain `left = 0`.
-3. Traverse using `right`:
-   - If character seen before:
-     - Move `left = max(left, lastIndex + 1)`
-4. Update index of character.
-5. Update max length.
-6. Return result.
+Look for these clues:
 
-### Code
+- Longest substring.
+- Without repeating characters.
+- Continuous sequence.
+- Maintain a condition while expanding or shrinking a window.
 
-    import java.util.HashMap;
+These clues suggest **Variable-Size Sliding Window**.
 
-    class Solution {
-        public int lengthOfLongestSubstring(String s) {
+### 2. Important Java expressions
 
-            int n = s.length();
-            int maxlen = 0;
+**Check duplicate:**
 
-            HashMap<Character, Integer> map = new HashMap<>();
+    set.contains(ch)
 
-            int left = 0;
+**Remove the leftmost character:**
 
-            for (int right = 0; right < n; right++) {
+    set.remove(s.charAt(left));
 
-                char ch = s.charAt(right);
+**Calculate window length:**
 
-                if (map.containsKey(ch)) {
-                    left = Math.max(left, map.get(ch) + 1);
-                }
+    right - left + 1
 
-                map.put(ch, right);
+**Update maximum length:**
 
-                maxlen = Math.max(maxlen, right - left + 1);
-            }
+    maxLength = Math.max(maxLength, right - left + 1);
 
-            return maxlen;
-        }
-    }
+### 3. Remember the difference
 
-### Complexity
+- Fixed-size Sliding Window: Window size stays constant.
+- Variable-size Sliding Window: Window expands and shrinks depending on a condition.
 
-- **Time:** `O(n)`
-- **Space:** `O(n)`
-
----
+This problem uses a **Variable-Size Sliding Window**.
