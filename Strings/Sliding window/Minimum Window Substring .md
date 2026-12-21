@@ -1,221 +1,303 @@
-```md
-# Minimum Window Substring (LeetCode 76)
+# Minimum Window Substring
+
+## Problem Statement
+
+Given two strings `s` and `t`, return the minimum window substring of `s` such that every character in `t` (including duplicates) is included in the window.
+
+If no such substring exists, return an empty string `""`.
+
+**Example 1:**
+- Input: `s = "ADOBECODEBANC"`, `t = "ABC"`
+- Output: `"BANC"`
+- Explanation: `"BANC"` is the smallest substring containing A, B and C.
+
+**Example 2:**
+- Input: `s = "a"`, `t = "a"`
+- Output: `"a"`
+
+**Example 3:**
+- Input: `s = "a"`, `t = "aa"`
+- Output: `""`
+- Explanation: The window does not contain two occurrences of `'a'`.
 
 ---
 
-## 1. Brute Force (Your First Approach)
+## 1. Brute Force Approach
 
-### Approach
-- Create frequency map `map1` for string `t`
-- For every index `i` in `s`:
-  - Create a new map `map2`
-  - Expand `j` from `i → n-1`
-  - Add characters to `map2`
-  - Check if `map2` satisfies `map1` using `isValid`
-  - If valid:
-    - Update answer
-    - Break (first valid window is smallest for that `i`)
-- Return smallest substring
+### Intuition
+
+We can generate every possible substring of `s` and check whether it contains all characters of `t` with the required frequencies.
+
+For every valid substring, calculate its length and update the minimum length.
+
+At the end, return the smallest valid substring.
+
+### Algorithm
+
+1. Initialize `minLength = Integer.MAX_VALUE` and `start = 0`.
+2. Generate every possible substring using two nested loops.
+3. For each substring, create a frequency array.
+4. Check whether the substring contains all characters of `t` with the required frequencies.
+5. If valid:
+   - Calculate its length.
+   - Update `minLength` and `start` if it is smaller.
+6. If no valid substring is found, return `""`.
+7. Otherwise, return the minimum window.
 
 ### Code (Java)
 
     class Solution {
         public String minWindow(String s, String t) {
+
             int n = s.length();
             int m = t.length();
 
-            HashMap<Character, Integer> map1 = new HashMap<>();
-
-            for (int i = 0; i < m; i++) {
-                map1.put(t.charAt(i), map1.getOrDefault(t.charAt(i), 0) + 1);
+            if (m > n) {
+                return "";
             }
 
-            String ans = "";
+            int minLength = Integer.MAX_VALUE;
+            int start = 0;
 
             for (int i = 0; i < n; i++) {
-                HashMap<Character, Integer> map2 = new HashMap<>();
+
+                int[] count = new int[128];
+
+                for (int j = 0; j < m; j++) {
+                    count[t.charAt(j)]++;
+                }
 
                 for (int j = i; j < n; j++) {
-                    char ch = s.charAt(j);
-                    map2.put(ch, map2.getOrDefault(ch, 0) + 1);
 
-                    if (isValid(map1, map2)) {
-                        String sub = s.substring(i, j + 1);
+                    count[s.charAt(j)]--;
 
-                        if (ans.equals("") || sub.length() < ans.length()) {
-                            ans = sub;
+                    if (containsAll(count)) {
+
+                        int length = j - i + 1;
+
+                        if (length < minLength) {
+                            minLength = length;
+                            start = i;
                         }
+
                         break;
                     }
                 }
             }
-            return ans;
+
+            if (minLength == Integer.MAX_VALUE) {
+                return "";
+            }
+
+            return s.substring(start, start + minLength);
         }
 
-        private boolean isValid(Map<Character, Integer> map1, Map<Character, Integer> map2) {
-            for (char c : map1.keySet()) {
-                if (map2.getOrDefault(c, 0) < map1.get(c)) {
+        private boolean containsAll(int[] count) {
+
+            for (int i = 0; i < 128; i++) {
+
+                if (count[i] > 0) {
                     return false;
                 }
             }
+
             return true;
         }
     }
 
-### Complexity
-- Time: O(n^2 * k)
-- Space: O(k)
+### Complexity Analysis
+
+- **Time Complexity:** O(n²)
+  - Two nested loops generate substrings.
+  - Checking the frequency array takes O(128), which is constant.
+- **Space Complexity:** O(1)
+  - A fixed-size frequency array of 128 characters is used.
 
 ---
 
-## 2. Sliding Window with Two Maps (Your Second Approach)
+## 2. Optimal Approach (Variable-Size Sliding Window)
 
-### Approach
-- Maintain:
-  - `map1` → required frequencies
-  - `map2` → current window frequencies
-- Use two pointers `left` and `right`
-- Expand `right`:
-  - Add char to `map2`
-  - If valid char and within required freq → decrement `count`
-- When `count == 0`:
-  - Try shrinking from `left`
-  - Update minimum window
-  - Remove left char from `map2`
-  - If requirement breaks → increment `count`
+### Intuition
+
+Instead of checking every substring separately, we can use a variable-size sliding window.
+
+We need a window that contains all characters of `t`, including duplicates.
+
+Use two pointers:
+
+- `left` represents the starting position.
+- `right` represents the ending position.
+
+Maintain a frequency array to track the characters required from `t`.
+
+Also maintain a variable called `required`, which represents the number of characters from `t` that are still missing.
+
+Initially:
+
+    required = t.length()
+
+As we expand the window using `right`:
+
+1. If the incoming character is required, decrease `required`.
+2. Decrease its frequency in the array.
+
+When `required == 0`, the current window contains all required characters.
+
+Now shrink the window from the left:
+
+1. Update the minimum window if the current one is smaller.
+2. Remove the leftmost character.
+3. If removing it makes a required character missing, increase `required`.
+4. Continue expanding and shrinking until the entire string is processed.
+
+### Algorithm
+
+1. Create a frequency array of size 128.
+2. Store the character frequencies of `t`.
+3. Initialize:
+   - `left = 0`
+   - `required = t.length()`
+   - `minLength = Integer.MAX_VALUE`
+   - `start = 0`
+4. Expand the window using the `right` pointer.
+5. Decrease the frequency of the incoming character.
+6. If its frequency was positive before decreasing, decrease `required`.
+7. When `required == 0`:
+   - Update the minimum window.
+   - Shrink the window from the left.
+   - If a required character becomes missing, increase `required`.
+8. Continue until `right` reaches the end.
+9. Return the minimum substring, or `""` if no valid window exists.
 
 ### Code (Java)
 
     class Solution {
         public String minWindow(String s, String t) {
-            int n = s.length();
-            int m = t.length();
 
-            HashMap<Character, Integer> map1 = new HashMap<>();
-            for (int i = 0; i < m; i++) {
-                map1.put(t.charAt(i), map1.getOrDefault(t.charAt(i), 0) + 1);
+            int[] count = new int[128];
+
+            for (int i = 0; i < t.length(); i++) {
+                count[t.charAt(i)]++;
             }
 
-            HashMap<Character, Integer> map2 = new HashMap<>();
-
             int left = 0;
-            int count = m;
-            int minlen = Integer.MAX_VALUE;
-            String ans = "";
+            int required = t.length();
 
-            for (int right = 0; right < n; right++) {
+            int minLength = Integer.MAX_VALUE;
+            int start = 0;
+
+            for (int right = 0; right < s.length(); right++) {
+
                 char ch = s.charAt(right);
-                map2.put(ch, map2.getOrDefault(ch, 0) + 1);
 
-                if (map1.containsKey(ch) && map2.get(ch) <= map1.get(ch)) {
-                    count--;
+                if (count[ch] > 0) {
+                    required--;
                 }
 
-                while (count == 0) {
-                    if (right - left + 1 < minlen) {
-                        minlen = right - left + 1;
-                        ans = s.substring(left, right + 1);
+                count[ch]--;
+
+                while (required == 0) {
+
+                    int length = right - left + 1;
+
+                    if (length < minLength) {
+                        minLength = length;
+                        start = left;
                     }
 
-                    char c = s.charAt(left);
-                    map2.put(c, map2.get(c) - 1);
+                    char leftChar = s.charAt(left);
 
-                    if (map1.containsKey(c) && map2.get(c) < map1.get(c)) {
-                        count++;
+                    count[leftChar]++;
+
+                    if (count[leftChar] > 0) {
+                        required++;
                     }
 
                     left++;
                 }
             }
 
-            return minlen == Integer.MAX_VALUE ? "" : ans;
+            if (minLength == Integer.MAX_VALUE) {
+                return "";
+            }
+
+            return s.substring(start, start + minLength);
         }
     }
 
-### Complexity
-- Time: O(n)
-- Space: O(k)
+### Complexity Analysis
+
+- **Time Complexity:** O(n + m)
+  - Building the frequency array takes O(m).
+  - The right pointer traverses the string once.
+  - The left pointer also moves forward at most n times.
+  - Each character is processed at most twice.
+- **Space Complexity:** O(1)
+  - A fixed-size frequency array of 128 characters is used.
 
 ---
 
-## 3. Optimized Sliding Window (Single Map) (Your Third Approach)
+## Comparison
 
-### Approach
-- Use only one map initialized with `t`
-- Map stores **remaining required characters**
-- Expand window:
-  - Decrease count in map
-  - If char was needed → decrement `count`
-- When `count == 0`:
-  - Window is valid
-  - Try shrinking
-  - While shrinking:
-    - Increase map value
-    - If requirement breaks → increment `count`
+| Approach | Time Complexity | Space Complexity |
+|---|---|---|
+| Brute Force | O(n²) | O(1) |
+| Sliding Window | O(n + m) | O(1) |
 
-### Code (Java)
+**Optimal Approach:** Variable-Size Sliding Window + Frequency Array.
 
-    class Solution {
-        public String minWindow(String s, String t) {
-            int n = s.length();
-            int m = t.length();
+---
 
-            HashMap<Character, Integer> map = new HashMap<>();
+## Important Interview Concepts
 
-            for (int i = 0; i < m; i++) {
-                map.put(t.charAt(i), map.getOrDefault(t.charAt(i), 0) + 1);
-            }
+### 1. How to recognize this pattern?
 
-            int left = 0;
-            int count = m;
-            int minlen = Integer.MAX_VALUE;
-            String ans = "";
+Look for these clues:
 
-            for (int right = 0; right < n; right++) {
-                char ch = s.charAt(right);
+- Minimum substring.
+- Contains all characters of another string.
+- Character frequencies matter.
+- Need the smallest valid window.
 
-                if (map.containsKey(ch)) {
-                    if (map.get(ch) > 0) {
-                        count--;
-                    }
-                    map.put(ch, map.get(ch) - 1);
-                }
+These clues suggest **Variable-Size Sliding Window + Frequency Counting**.
 
-                while (count == 0) {
-                    if (right - left + 1 < minlen) {
-                        minlen = right - left + 1;
-                        ans = s.substring(left, right + 1);
-                    }
+### 2. Understand the difference between fixed and variable windows
 
-                    char c = s.charAt(left);
+| Problem | Sliding Window |
+|---|---|
+| Find All Anagrams | Fixed Size |
+| Permutation in String | Fixed Size |
+| Longest Substring Without Repeating Characters | Variable Size |
+| Minimum Window Substring | Variable Size |
 
-                    if (map.containsKey(c)) {
-                        map.put(c, map.get(c) + 1);
-                        if (map.get(c) > 0) {
-                            count++;
-                        }
-                    }
+### 3. Most important logic
 
-                    left++;
-                }
-            }
+**When expanding the window:**
 
-            return minlen == Integer.MAX_VALUE ? "" : ans;
-        }
+    if (count[ch] > 0) {
+        required--;
     }
 
-### Complexity
-- Time: O(n)
-- Space: O(k)
+    count[ch]--;
 
----
+**When shrinking the window:**
 
-## Final Summary
+    count[leftChar]++;
 
-| Approach                      | Time Complexity | Space |
-|------------------------------|----------------|-------|
-| Brute Force                  | O(n^2 * k)     | O(k)  |
-| Sliding Window (Two Maps)    | O(n)           | O(k)  |
-| Sliding Window (Single Map)  | O(n)           | O(k)  |
+    if (count[leftChar] > 0) {
+        required++;
+    }
 
-```
+Remember:
+
+- Negative frequency means we have extra occurrences of a character.
+- Zero means the required frequency is currently satisfied.
+- Positive frequency means we are missing occurrences.
+
+### 4. Important observation
+
+Unlike anagram problems, the window does not need to have the same length as `t`.
+
+It can be larger, but it must contain every required character with the correct frequency.
+
+That is why we expand until the window becomes valid and then shrink it to find the minimum.
