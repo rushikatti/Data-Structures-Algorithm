@@ -64,7 +64,7 @@ If they are equal, the substring is an anagram, so add its starting index to the
             char[] target = p.toCharArray();
             Arrays.sort(target);
 
-            String sortedP = new String(target);
+            
 
             for (int i = 0; i <= n - m; i++) {
 
@@ -73,8 +73,8 @@ If they are equal, the substring is an anagram, so add its starting index to the
                 char[] arr = sub.toCharArray();
                 Arrays.sort(arr);
 
-                if (new String(arr).equals(sortedP)) {
-                    result.add(i);
+                if (Arrays.equals(arr, target)) {
+                  result.add(i);
                 }
             }
 
